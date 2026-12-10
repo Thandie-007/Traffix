@@ -1,0 +1,14 @@
+{
+  "name": "traffix",
+  "private": true,
+  "workspaces": [
+    "apps/monitor-web",
+    "apps/engineer-web"
+  ],
+  "scripts": {
+    "dev:monitor": "npm run dev --workspace @traffix/monitor-web",
+    "dev:engineer": "npm run dev --workspace @traffix/engineer-web",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces"
+  }
+}
