@@ -3,6 +3,7 @@ import { api, OfflineError, uploadVideoFile, type Survey, type SurveyForm, type 
 import { classColor, formatBytes, formatDate, formatDuration, formatRelative } from './format'
 import { Icon, type IconName } from './Icon'
 import { VideoCard } from './VideoCard'
+import { BrandMark, ProfileMenu, siteHref, storageNotice, type Account, useAuth } from '../../../shared/auth'
 import './App.css'
 
 type Section = 'Overview' | 'Surveys' | 'Capture'
@@ -26,13 +27,9 @@ function sectionFromHash(): Section {
   return SECTIONS.find((section) => section.name.toLowerCase() === hash)?.name ?? 'Overview'
 }
 
-function appUrl(port: number): string {
-  const url = new URL(window.location.href)
-  url.port = String(port)
-  url.pathname = '/'
-  url.search = ''
-  url.hash = ''
-  return url.toString()
+/** Owners and administrators may delete; others never see a button that would be refused. */
+function canDelete(user: Account, ownerId: string | undefined): boolean {
+  return user.role === 'admin' || ownerId === user.id
 }
 
 function errorText(caught: unknown, fallback: string): string {
@@ -40,10 +37,12 @@ function errorText(caught: unknown, fallback: string): string {
 }
 
 function App() {
+  const { user } = useAuth()
   const [section, setSection] = useState<Section>(sectionFromHash)
   const [surveys, setSurveys] = useState<Survey[]>([])
   const [loaded, setLoaded] = useState(false)
   const [offline, setOffline] = useState(false)
+  const [offlineMessage, setOfflineMessage] = useState('')
   const [vision, setVision] = useState<VisionStatus | null>(null)
   const [activeSurveyId, setActiveSurveyId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -66,8 +65,12 @@ function App() {
       const current = await api<Survey[]>('/api/surveys')
       setSurveys(current)
       setOffline(false)
+      setOfflineMessage('')
     } catch (caught) {
-      if (caught instanceof OfflineError) setOffline(true)
+      if (caught instanceof OfflineError) {
+        setOffline(true)
+        setOfflineMessage(caught.message)
+      }
       else throw caught
     } finally {
       setLoaded(true)
@@ -178,7 +181,7 @@ function App() {
   const analyzeVideo = async (videoId: string) => {
     try {
       await api(`/api/videos/${videoId}/analyze`, { method: 'POST' })
-      if (vision && !vision.ready) notify('The vision model is not set up, so this run will fail. See Vision pipeline on the Overview page.', 'error')
+      if (vision && !vision.ready) notify('Video analysis is not set up on this computer, so this run will fail. See Video analysis on the Overview page.', 'error')
       else notify('Analysis started. Progress updates here as frames are processed.')
       await refresh()
     } catch (caught) {
@@ -296,13 +299,13 @@ function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#overview" aria-label="TRAFFIX MONITOR home" onClick={(event) => { event.preventDefault(); navigate('Overview') }}>
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <BrandMark />
           <span className="brand-name">TRAFFIX<small>Traffic intelligence</small></span>
         </a>
         <p className="nav-section-label">Monitor</p>
         <nav className="navigation" aria-label="Main navigation">
           {SECTIONS.map(({ name, icon }) => (
-            <a key={name} className={`nav-item${section === name ? ' active' : ''}`} href={`#${name.toLowerCase()}`} aria-current={section === name ? 'page' : undefined} onClick={(event) => { event.preventDefault(); navigate(name) }}>
+            <a key={name} aria-label={name} title={name} className={`nav-item${section === name ? ' active' : ''}`} href={`#${name.toLowerCase()}`} aria-current={section === name ? 'page' : undefined} onClick={(event) => { event.preventDefault(); navigate(name) }}>
               <span className="nav-icon"><Icon name={icon} /></span>
               <span className="nav-label">{name}</span>
               {name === 'Surveys' && surveys.length > 0 && <span className="nav-count">{surveys.length}</span>}
@@ -331,17 +334,18 @@ function App() {
           </nav>
           <div className="topbar-right">
             <nav className="app-switcher" aria-label="TRAFFIX applications">
-              <a href={appUrl(5173)} aria-current="page">MONITOR</a>
-              <a href={appUrl(5174)}>ENGINEER</a>
+              <a href={siteHref('monitor')} aria-current="page">MONITOR</a>
+              <a href={siteHref('engineer')}>ENGINEER</a>
             </nav>
             <button className="button button-primary topbar-new" type="button" aria-label="New survey" onClick={() => setCreating(true)}><Icon name="plus" size={16} /><span>New survey</span></button>
+            <ProfileMenu onManageUsers={() => { window.location.href = siteHref('engineer', '#users') }} onNotice={(message) => { notify(message); void refresh().catch(() => undefined) }} />
           </div>
         </header>
 
         {offline && (
           <div className="offline-banner" role="alert">
             <Icon name="wifiOff" size={18} />
-            <span><b>Cannot reach the TRAFFIX API.</b> Start the backend on port 8000, or check this device’s connection. Your data is safe.</span>
+            <span><b>TRAFFIX service unavailable.</b> {offlineMessage || 'Check the service connection.'}</span>
             <button className="button button-secondary button-small" type="button" onClick={() => void refresh().catch(() => undefined)}>Try again</button>
           </div>
         )}
@@ -368,6 +372,7 @@ function App() {
             surveys={surveys}
             activeSurvey={activeSurvey}
             vision={vision}
+            user={user}
             onSelect={setActiveSurveyId}
             onCreate={() => setCreating(true)}
             onAddFootage={() => navigate('Capture')}
@@ -439,7 +444,7 @@ function App() {
           </section>
         )}
 
-        <footer className="page-footer"><span>TRAFFIX MONITOR · Evidence first</span><span>Footage and results stay on this device</span></footer>
+        <footer className="page-footer"><span>TRAFFIX MONITOR · Evidence first</span><span>{storageNotice()}</span></footer>
       </main>
 
       {creating && <SurveyDialog onClose={() => setCreating(false)} onSubmit={createSurvey} />}
@@ -469,7 +474,7 @@ function ModelPill({ vision, onClick }: { vision: VisionStatus | null; onClick: 
   return (
     <button className={`model-pill ${state}`} type="button" onClick={onClick}>
       <Icon name="cpu" size={16} />
-      <span><b>Vision model</b><small>{state === 'ready' ? vision?.model_file : state === 'setup' ? 'Setup needed' : 'Status unavailable'}</small></span>
+      <span><b>Video analysis</b><small>{state === 'ready' ? 'Ready' : state === 'setup' ? 'Setup needed' : 'Status unavailable'}</small></span>
     </button>
   )
 }
@@ -524,7 +529,7 @@ function OverviewView({ loaded, surveys, videoCount, completedCount, trackedTota
                   <li key={survey.id}>
                     <button type="button" onClick={() => onOpenSurvey(survey.id)}>
                       <span className="recent-icon"><Icon name="pin" size={17} /></span>
-                      <span className="recent-copy"><strong>{survey.name}</strong><small>{survey.intersection}{survey.location ? ` · ${survey.location}` : ''}</small></span>
+                      <span className="recent-copy"><strong>{survey.name}</strong><small>{survey.intersection}{survey.location ? ` · ${survey.location}` : ''} · by {survey.created_by?.display_name ?? 'Unassigned'}</small></span>
                       <span className="recent-meta">
                         {running ? <span className="status-chip processing"><i />Analyzing</span> : survey.videos.length ? <span className={`status-chip ${analyzed === survey.videos.length ? 'completed' : 'idle'}`}><i />{analyzed}/{survey.videos.length} analyzed</span> : <span className="status-chip idle"><i />No footage</span>}
                         <time>{formatRelative(survey.created_at)}</time>
@@ -546,9 +551,9 @@ function OverviewView({ loaded, surveys, videoCount, completedCount, trackedTota
         <ol className="pipeline-steps">
           {[
             { icon: 'capture' as const, title: 'Capture', text: 'Phone or video file', state: 'live' },
-            { icon: 'pulse' as const, title: 'Detect & track', text: 'YOLO + ByteTrack', state: vision?.ready ? 'live' : 'setup' },
+            { icon: 'pulse' as const, title: 'Detect & track', text: 'Every road user, frame by frame', state: vision?.ready ? 'live' : 'setup' },
             { icon: 'chart' as const, title: 'Traffic insight', text: 'Class counts & arrivals', state: 'live' },
-            { icon: 'arrow' as const, title: 'Engineering', text: 'Turning movements, SUMO', state: 'next' },
+            { icon: 'arrow' as const, title: 'Engineering', text: 'Turning movements & simulation', state: 'next' },
           ].map((step, index) => (
             <li key={step.title} className={`pipeline-step ${step.state}`}>
               <span className="pipeline-icon"><Icon name={step.icon} size={18} /></span>
@@ -566,27 +571,24 @@ function ModelStatusCard({ vision, onRefresh }: { vision: VisionStatus | null; o
   return (
     <div className={`panel model-card ${vision?.ready ? 'ready' : 'setup'}`}>
       <div className="panel-heading">
-        <div><p className="eyebrow">Detection model</p><h2>Vision pipeline</h2></div>
-        <button className="icon-button" type="button" aria-label="Check model status again" title="Check again" onClick={onRefresh}><Icon name="refresh" size={16} /></button>
+        <div><p className="eyebrow">On this device</p><h2>Video analysis</h2></div>
+        <button className="icon-button" type="button" aria-label="Check video analysis status again" title="Check again" onClick={onRefresh}><Icon name="refresh" size={16} /></button>
       </div>
       {vision === null ? (
-        <p className="model-problem">Model status is unavailable while the API is offline.</p>
+        <p className="model-problem">Status is unavailable while the API is offline.</p>
       ) : (
         <>
           <div className="model-state">
             <span className="model-state-icon"><Icon name={vision.ready ? 'check' : 'alert'} size={18} /></span>
-            <span><b>{vision.ready ? 'Ready to analyze' : 'Setup needed'}</b><small>{vision.ready ? `${vision.model_file} · ${vision.tracker}` : vision.problem}</small></span>
+            <span><b>{vision.ready ? 'Ready to analyze' : 'Setup needed'}</b><small>{vision.ready ? 'Recordings are analyzed on this computer.' : 'Video analysis is not installed on this computer yet.'}</small></span>
           </div>
           <dl className="model-settings">
             <div><dt>Min. confidence</dt><dd>{Math.round(vision.settings.confidence * 100)}%</dd></div>
             <div><dt>Sampling</dt><dd>{vision.settings.target_fps} fps</dd></div>
             <div><dt>Track must last</dt><dd>{vision.settings.min_track_frames} frames</dd></div>
-            <div><dt>Input size</dt><dd>{vision.settings.image_size}px</dd></div>
+            <div><dt>Input size</dt><dd>{vision.settings.image_size === 'auto' ? 'Auto' : `${vision.settings.image_size}px`}</dd></div>
           </dl>
-          <div className="dependency-row">
-            {Object.entries(vision.dependencies).map(([name, ok]) => <span key={name} className={ok ? 'ok' : 'missing'}><Icon name={ok ? 'check' : 'close'} size={12} />{name}</span>)}
-          </div>
-          {!vision.ready && <p className="model-help">Install <code>backend/requirements-vision.txt</code>, then set <code>TRAFFIX_MODEL_PATH</code> or copy YOLO weights into <code>storage/models</code>.</p>}
+          {!vision.ready && <p className="model-help">Ask whoever looks after this TRAFFIX install to set up video analysis. The steps are in the README under “Video analysis”.</p>}
         </>
       )}
     </div>
@@ -607,11 +609,12 @@ function Metric({ icon, label, value, detail, accent, onClick, children }: { ico
     : <div className={`metric-card${accent ? ' accent' : ''}`}>{body}</div>
 }
 
-function SurveysView({ loaded, surveys, activeSurvey, vision, onSelect, onCreate, onAddFootage, onAnalyze, onDeleteVideo, onDeleteSurvey }: {
+function SurveysView({ loaded, surveys, activeSurvey, vision, user, onSelect, onCreate, onAddFootage, onAnalyze, onDeleteVideo, onDeleteSurvey }: {
   loaded: boolean
   surveys: Survey[]
   activeSurvey: Survey | null
   vision: VisionStatus | null
+  user: Account
   onSelect: (id: string) => void
   onCreate: () => void
   onAddFootage: () => void
@@ -689,11 +692,12 @@ function SurveysView({ loaded, surveys, activeSurvey, vision, onSelect, onCreate
                 </div>
                 <div className="survey-summary-actions">
                   <button className="button button-primary button-small" type="button" onClick={onAddFootage}><Icon name="upload" size={15} /> Add footage</button>
-                  <button className="icon-button danger" type="button" aria-label="Delete survey" title="Delete survey" onClick={() => onDeleteSurvey(activeSurvey)}><Icon name="trash" size={16} /></button>
+                  {canDelete(user, activeSurvey.created_by?.id) && <button className="icon-button danger" type="button" aria-label="Delete survey" title="Delete survey" onClick={() => onDeleteSurvey(activeSurvey)}><Icon name="trash" size={16} /></button>}
                 </div>
               </div>
               <dl className="survey-facts">
                 <div><dt>Created</dt><dd>{formatDate(activeSurvey.created_at)}</dd></div>
+                <div><dt>Recorded by</dt><dd>{activeSurvey.created_by?.display_name ?? 'Unassigned'}</dd></div>
                 <div><dt>Camera position</dt><dd>{activeSurvey.camera_position || 'Not recorded'}</dd></div>
                 <div><dt>Recordings</dt><dd>{activeSurvey.videos.length}</dd></div>
                 <div><dt>Road users tracked</dt><dd>{tracked.toLocaleString()}</dd></div>
@@ -705,7 +709,7 @@ function SurveysView({ loaded, surveys, activeSurvey, vision, onSelect, onCreate
             ) : (
               <div className="video-list">
                 {activeSurvey.videos.map((video) => (
-                  <VideoCard key={video.id} video={video} vision={vision} onAnalyze={() => onAnalyze(video.id)} onDelete={() => onDeleteVideo(video.id, video.filename)} />
+                  <VideoCard key={video.id} video={video} vision={vision} canDelete={canDelete(user, video.uploaded_by?.id)} onAnalyze={() => onAnalyze(video.id)} onDelete={() => onDeleteVideo(video.id, video.filename)} />
                 ))}
               </div>
             )}

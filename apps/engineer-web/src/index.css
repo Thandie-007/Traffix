@@ -1,7 +1,9 @@
 :root {
-  font-family: "Segoe UI Variable", "Segoe UI", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  color: #20312a;
-  background: #f5f8f6;
+  font-family: var(--tx-font);
+  font-size: var(--tx-fs-body);
+  line-height: 1.5;
+  color: var(--tx-text);
+  background: var(--tx-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

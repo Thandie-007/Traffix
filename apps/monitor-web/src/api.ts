@@ -1,3 +1,8 @@
+import { notifyUnauthorized } from '../../../shared/auth'
+
+/** Who did something. Null for work recorded before profiles existed. */
+export type PersonRef = { id: string; first_names: string; surname: string; display_name: string; initials: string } | null
+
 export type JobStatus = 'queued' | 'processing' | 'completed' | 'failed'
 
 export type AnalysisResult = {
@@ -20,9 +25,22 @@ export type AnalysisResult = {
     target_fps?: number
     min_track_frames?: number
     image_size?: number
+    image_size_mode?: 'auto' | 'fixed'
   }
   processing_seconds?: number
   measurement_note?: string
+  /** True when per-frame boxes were saved (GET /api/jobs/{id}/detections). */
+  detections_available?: boolean
+}
+
+/** Per-frame boxes of counted road users. Coordinates are fractions of the frame. */
+export type Detections = {
+  version: number
+  width: number
+  height: number
+  sample_seconds: number
+  tracks: Record<string, { label: string; first_seen: number; counted_at: number; frames: number; confidence: number }>
+  frames: { t: number; frame: number; boxes: [track: number, x1: number, y1: number, x2: number, y2: number, confidence: number][] }[]
 }
 
 export type Job = {
@@ -33,6 +51,7 @@ export type Job = {
   error?: string | null
   created_at?: string
   updated_at?: string
+  requested_by?: PersonRef
 }
 
 export type Video = {
@@ -40,6 +59,7 @@ export type Video = {
   filename: string
   size_bytes: number
   uploaded_at: string
+  uploaded_by: PersonRef
   latest_job: Job | null
 }
 
@@ -50,6 +70,7 @@ export type Survey = {
   location: string
   camera_position: string
   created_at: string
+  created_by: PersonRef
   videos: Video[]
 }
 
@@ -72,7 +93,8 @@ export type VisionStatus = {
     confidence: number
     target_fps: number
     min_track_frames: number
-    image_size: number
+    /** A fixed pixel size, or "auto" to follow each video's resolution. */
+    image_size: number | 'auto'
   }
   counted_classes: string[]
 }
@@ -97,9 +119,11 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (response.status === 204) return undefined as T
   const payload: unknown = await response.json().catch(() => null)
+  if (response.status === 401) notifyUnauthorized()
   if (!response.ok) {
     // The Vite proxy answers 5xx with an empty body when the backend is down.
     if (response.status >= 500 && payload === null) throw new OfflineError(detailMessage(payload, response.status))
+    if (response.status === 503) throw new OfflineError(detailMessage(payload, response.status))
     throw new Error(detailMessage(payload, response.status))
   }
   return payload as T
@@ -117,6 +141,7 @@ export function uploadVideoFile(surveyId: string, file: File, onProgress: (fract
       if (event.lengthComputable) onProgress(event.loaded / event.total)
     }
     request.onload = () => {
+      if (request.status === 401) notifyUnauthorized()
       if (request.status >= 200 && request.status < 300) resolve(request.response as Video)
       else reject(new Error(detailMessage(request.response, request.status)))
     }
