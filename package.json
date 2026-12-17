@@ -2,13 +2,22 @@
   "name": "traffix",
   "private": true,
   "workspaces": [
+    "apps/landing-web",
     "apps/monitor-web",
     "apps/engineer-web"
   ],
   "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "dev:all": "node scripts/dev-all.mjs",
+    "dev:api": "node scripts/dev-all.mjs api",
+    "dev:landing": "npm run dev --workspace @traffix/landing-web",
     "dev:monitor": "npm run dev --workspace @traffix/monitor-web",
     "dev:engineer": "npm run dev --workspace @traffix/engineer-web",
     "build": "npm run build --workspaces",
+    "build:vercel": "npm run build --workspaces && node scripts/prepare-vercel-output.mjs",
     "lint": "npm run lint --workspaces"
+  },
+  "engines": {
+    "node": ">=20.19"
   }
 }

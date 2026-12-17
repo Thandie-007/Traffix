@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" width="360" height="88" role="img" aria-label="TRAFFIX - Traffic Observation and Intersection Engineering">
+  
+  <g transform="translate(8, 8)">
+    
+    <path d="M6 18V8C6 6.89543 6.89543 6 8 6H18" fill="none" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M54 6H64C65.1046 6 66 6.89543 66 8V18" fill="none" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M66 54V64C66 65.1046 65.1046 66 64 66H54" fill="none" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M18 66H8C6.89543 66 6 65.1046 6 64V54" fill="none" stroke="#14B8A6" stroke-width="3.5" stroke-linecap="round" />
+
+    
+    <circle cx="36" cy="36" r="22" fill="none" stroke="#14B8A6" stroke-width="1.75" opacity="0.55" />
+
+    
+    <rect x="26" y="4" width="20" height="64" rx="2" fill="#0F172A" />
+    <rect x="4" y="26" width="64" height="20" rx="2" fill="#0F172A" />
+
+    
+    <line x1="36" y1="8" x2="36" y2="22" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3" />
+    <line x1="36" y1="50" x2="36" y2="64" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3" />
+    <line x1="8" y1="36" x2="22" y2="36" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3" />
+    <line x1="50" y1="36" x2="64" y2="36" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3" />
+
+    
+    <path d="M40 60V14" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M36.5 17L40 12.5L43.5 17" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M12 40H58" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M55 36.5L59.5 40L55 43.5" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+    
+    <path d="M12 32H26C29.3137 32 32 29.3137 32 26V12" fill="none" stroke="#14B8A6" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M60 32H46C42.6863 32 40 34.6863 40 38V60" fill="none" stroke="#14B8A6" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  </g>
+
+  
+  <text x="94" y="45" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="38" font-weight="800" letter-spacing="2" fill="#0F172A">TRAFFIX</text>
+
+  
+  <text x="96" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#475569">TRAFFIC OBSERVATION &amp;</text>
+  <text x="96" y="75" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#475569">INTERSECTION ENGINEERING</text>
+</svg>

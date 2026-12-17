@@ -1,0 +1,84 @@
+/*
+  TRAFFIX palette — "Signal".
+  Night-road navy for structure, cool slate neutrals for surfaces, and a
+  traffic-light accent set: amber for highlights, plus one accent per app
+  (MONITOR teal, ENGINEER indigo). Apps pick their accent by setting
+  --tx-accent* on :root after importing this file.
+*/
+:root {
+  /* Structure */
+  --tx-ink: #0b1a2e;
+  --tx-ink-2: #12263f;
+  --tx-ink-3: #1b3252;
+  --tx-ink-line: #24406a;
+  --tx-on-ink: #e8eef8;
+  --tx-on-ink-muted: #93a6c2;
+
+  /* Surfaces and neutrals */
+  --tx-bg: #f3f6fa;
+  --tx-panel: #ffffff;
+  --tx-panel-2: #f8fafc;
+  --tx-line: #e2e8f0;
+  --tx-line-strong: #cbd5e1;
+  --tx-text: #0f1e33;
+  --tx-text-2: #334561;
+  --tx-muted: #5f6f86;
+  /* Secondary text. Kept at 4.5:1 or better on white and on --tx-bg. */
+  --tx-faint: #617087;
+  /* Decorative only (dividers, idle icons); never for text. */
+  --tx-faint-decor: #94a3b8;
+
+  /* Brand highlight (amber signal) */
+  --tx-amber: #f5a524;
+  --tx-amber-strong: #b76e00;
+  --tx-amber-soft: #fff4dd;
+
+  /* App accents */
+  --tx-monitor: #0d9488;
+  --tx-monitor-strong: #0b766d;
+  --tx-monitor-soft: #e2f6f3;
+  --tx-engineer: #5048e5;
+  --tx-engineer-strong: #3f37c9;
+  --tx-engineer-soft: #eceafe;
+
+  /* Default accent (landing and shared screens) */
+  --tx-accent: var(--tx-monitor);
+  --tx-accent-strong: var(--tx-monitor-strong);
+  --tx-accent-soft: var(--tx-monitor-soft);
+  --tx-accent-bright: #2dd4bf;
+
+  /* Status */
+  --tx-success: #137a4c;
+  --tx-success-soft: #e3f6ec;
+  --tx-warning: #b45309;
+  --tx-warning-soft: #fdf1dc;
+  --tx-danger: #d0393e;
+  --tx-danger-soft: #fdecec;
+  --tx-info: #2563eb;
+  --tx-info-soft: #e8f0fe;
+
+  --tx-radius: 10px;
+  --tx-shadow: 0 1px 2px #0b1a2e0f, 0 4px 14px #0b1a2e0a;
+  --tx-shadow-lg: 0 18px 50px #0b1a2e2e;
+  /* System fonts on purpose: no network font, native look on each OS. */
+  --tx-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --tx-font-mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+
+  /* Type scale: body 16, labels and controls 14, metadata 12 (the floor). */
+  --tx-fs-meta: 12px;
+  --tx-fs-small: 13px;
+  --tx-fs-label: 14px;
+  --tx-fs-body: 16px;
+  --tx-fs-title: 20px;
+
+  /* Focus ring shared by every app. */
+  --tx-focus: 0 0 0 3px color-mix(in srgb, var(--tx-accent) 35%, transparent);
+}
+
+/* Per-app accent switches. */
+:root[data-app="engineer"] {
+  --tx-accent: var(--tx-engineer);
+  --tx-accent-strong: var(--tx-engineer-strong);
+  --tx-accent-soft: var(--tx-engineer-soft);
+  --tx-accent-bright: #a5a0ff;
+}
