@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "apps/landing-web/dist",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/monitor/(.*)",
+      "destination": "/monitor/index.html"
+    },
+    {
+      "source": "/engineer/(.*)",
+      "destination": "/engineer/index.html"
+    }
+  ]
+}

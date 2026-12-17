@@ -16,11 +16,28 @@ dist-ssr
 __pycache__/
 *.py[cod]
 .env
+.env.*
+!.env.example
 .pytest_cache/
 .ruff_cache/
 storage/
 .kombai
 .claude
+.vercel
+
+# Local secrets, private notes, and working archives
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials/
+secrets/
+launch.json
+*.zip
+*.md
+docs/traffix-approved-feedback.jsonl
+docs/traffix-evaluation-runs.csv
 
 # Editor directories and files
 .vscode/*
